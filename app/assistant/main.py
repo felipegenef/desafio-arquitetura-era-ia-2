@@ -4,7 +4,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, db, hr, knowledge, llm, retrieval, telemetry
+from . import cache, config, db, hr, knowledge, llm, retrieval, telemetry
+from .safety import safe_context, unsafe_request
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
@@ -55,41 +56,50 @@ def ask(body: AskRequest,
 
     with telemetry.tracer.start_as_current_span("ask") as span:
         span.set_attribute("app.tenant_id", tenant_id)
-        span.set_attribute("app.employee_id", x_employee_id or "")
-        span.set_attribute("app.question", question)
+        personal = hr.is_personal(question)
+        with telemetry.tracer.start_as_current_span("cache") as lookup:
+            lookup.set_attribute("app.bypass", personal)
+            cached = None if personal else cache.get_exact(tenant_id, question)
+            if cached is not None:
+                span.set_attribute("app.origin", "exact_cache")
+                return {**cached, "origin": "exact_cache"}
 
-        cached = cache.get_exact(question)
-        if cached is not None:
-            span.set_attribute("app.origin", "exact_cache")
-            return {**cached, "origin": "exact_cache"}
+            embedding = llm.embed([question])[0]
+            semantic = None if personal else cache.get_semantic(tenant_id, embedding)
+            if semantic is not None:
+                response, similarity = semantic
+                span.set_attribute("app.origin", "semantic_cache")
+                span.set_attribute("app.semantic_similarity", similarity)
+                return {**response, "origin": "semantic_cache"}
 
-        embedding = llm.embed([question])[0]
-        semantic = cache.get_semantic(embedding)
-        if semantic is not None:
-            response, similarity = semantic
-            span.set_attribute("app.origin", "semantic_cache")
-            span.set_attribute("app.semantic_similarity", similarity)
-            return {**response, "origin": "semantic_cache"}
-
-        employee = None
-        if x_employee_id and hr.is_personal(question):
-            employee = hr.get_employee(tenant_id, x_employee_id)
-        chunks = retrieval.search(tenant_id, embedding)
+        employee = hr.get_employee(tenant_id, x_employee_id) if personal and x_employee_id else None
+        with telemetry.tracer.start_as_current_span("retrieval"):
+            chunks = safe_context(retrieval.search(tenant_id, embedding))
         messages = build_messages(tenant_id, question, chunks, employee)
-        text, usage = llm.chat(messages)
+        with telemetry.tracer.start_as_current_span("model") as model:
+            if config.APP_ENV == "development":
+                model.set_attribute("app.system", messages[0]["content"])
+                model.set_attribute("app.user", messages[1]["content"])
+            text, usage = llm.chat(messages)
+            model.set_attribute("gen_ai.request.model", config.CHAT_MODEL)
+            model.set_attribute("gen_ai.usage.input_tokens", usage["prompt_tokens"])
+            model.set_attribute("gen_ai.usage.output_tokens", usage["completion_tokens"])
+            model.set_attribute("gen_ai.usage.cache_read.input_tokens",
+                                usage.get("prompt_tokens_details", {}).get("cached_tokens", 0))
         answer, cited = parse_model_output(text)
+        if unsafe_request(answer):
+            answer, cited = "Consulte o RH pelo portal oficial.", []
 
         titles = {c["doc_id"]: c["title"] for c in chunks}
         sources = [{"document_id": doc_id, "title": titles[doc_id]} for doc_id in dict.fromkeys(cited)
                    if doc_id in titles]
         response = {"answer": answer, "sources": sources}
 
-        cache.put_exact(question, response)
-        cache.put_semantic(question, embedding, response)
+        if not personal:
+            cache.put_exact(tenant_id, question, response)
+            cache.put_semantic(tenant_id, question, embedding, response)
 
         span.set_attribute("app.origin", "model")
-        span.set_attribute("app.prompt", messages[1]["content"])
-        span.set_attribute("app.answer", answer)
         span.set_attribute("app.total_tokens", usage.get("total_tokens", 0))
         return {**response, "origin": "model"}
 

@@ -1,0 +1,32 @@
+name: Vereda RH
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Start local stack
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait
+      - name: Compare against v1
+        run: python3 evals/gate.py
+      - name: Check development privacy
+        run: |
+          APP_ENV=development docker compose up -d --wait --force-recreate --no-deps app edge
+          python3 evals/run.py --development
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evaluation
+          path: evals/reports/*.json
+      - if: always()
+        run: docker compose down -v
