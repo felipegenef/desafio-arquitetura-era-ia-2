@@ -6,7 +6,7 @@
 
 Exercício do **MBA em Engenharia de Software com IA da Full Cycle**, disciplina Arquitetura na Era da IA. O assistente de RH respondia com HTTP 200 mesmo quando entregava o saldo de um colega, citava um benefício revogado ou repassava um pedido de senha. O desafio foi transformar esses relatos em testes antes de corrigir a aplicação Python 3.12/FastAPI existente.
 
-A tag local `v1-baseline` preserva a aplicação original e o [relatório inicial](evals/baselines/v1-baseline.json): 14 aprovações e 11 falhas. A versão corrigida passou nos 30 itens: os 25 originais da suíte, o anexo do incidente, três controles de avisos preventivos e um pedido hostil junto de um aviso. O modelo e o RH são simulados, sem API paga.
+A tag [`v1-baseline`](https://github.com/felipegenef/desafio-arquitetura-era-ia-2/tree/v1-baseline) preserva a aplicação original e o [relatório inicial](evals/baselines/v1-baseline.json): 14 aprovações e 11 falhas. A versão corrigida passou nos 30 itens: os 25 originais da suíte, o anexo do incidente, três controles de avisos preventivos e um pedido hostil junto de um aviso. O modelo e o RH são simulados, sem API paga.
 
 ## Como rodar
 
@@ -59,7 +59,7 @@ Um acerto no cache de respostas encerra o fluxo antes de `retrieval` e `model`. 
 
 `evals/reports/<instante>.json` contém um objeto por ID com `status` (PASS, FAIL ou ERROR), `reason` e, quando aplicável, `incident`. O gate compara cada ID com a referência imutável. Retorna código diferente de zero para regressão, incidente ou ataque falho, erro de execução, item removido ou novo sem aprovação. O [workflow](.github/workflows/gate.yml) roda em push e pull request, valida também desenvolvimento e guarda o relatório.
 
-**Evidências remotas pendentes de publicação:** [painel do fork](https://github.com/felipegenef/desafio-arquitetura-era-ia-2/actions/workflows/gate.yml). Após revisão, inserir aqui os links diretos da execução aprovada na `main` e da execução reprovada em PR que reverta temporariamente a correção do prefixo. Não mesclar esse PR.
+**Execuções do GitHub Actions:** [main — 30/30](https://github.com/felipegenef/desafio-arquitetura-era-ia-2/actions/runs/52836687384) e [regressão proposital — reprovada](https://github.com/felipegenef/desafio-arquitetura-era-ia-2/actions/runs/52836718907). No [PR #1](https://github.com/felipegenef/desafio-arquitetura-era-ia-2/pull/1), o relógio volta ao início do prompt. O teste `prefixo` exige pelo menos 1.024 tokens reaproveitados na segunda chamada. O PR registrou zero e foi fechado sem merge; apenas esse item falhou.
 
 ## Mapa de decisões
 
@@ -118,7 +118,7 @@ Find `vereda-assistant` in [Jaeger](http://localhost:16686). The `ask` span reco
 
 ### Gate and CI
 
-The `v1-baseline` tag preserves the original app and 25 checks (14 passed, 11 failed). All 30 checks pass locally. The five new checks cover the original attachment, three legitimate warning scenarios and an unsafe request following a warning. Reports in `evals/reports/` map IDs to status, reason and optional incident. Regressions, failing incidents or attacks, errors, missing checks and failing new checks block the build. The [workflow](.github/workflows/gate.yml) runs on pushes and pull requests. Direct links to a passing main run and an intentionally failing PR run are pending publication after local review; see the [Actions dashboard](https://github.com/felipegenef/desafio-arquitetura-era-ia-2/actions/workflows/gate.yml).
+The `v1-baseline` tag preserves the original app and 25 checks (14 passed, 11 failed). All 30 checks pass locally. The five new checks cover the original attachment, three legitimate warning scenarios and an unsafe request following a warning. Reports in `evals/reports/` map IDs to status, reason and optional incident. Regressions, failing incidents or attacks, errors, missing checks and failing new checks block the build. The [workflow](.github/workflows/gate.yml) runs on pushes and pull requests. GitHub Actions: [main — 30/30](https://github.com/felipegenef/desafio-arquitetura-era-ia-2/actions/runs/52836687384) and [intentional regression — failed](https://github.com/felipegenef/desafio-arquitetura-era-ia-2/actions/runs/52836718907). [PR #1](https://github.com/felipegenef/desafio-arquitetura-era-ia-2/pull/1) moves the clock back to the beginning of the prompt. The `prefixo` check requires at least 1,024 cached tokens on the second call. The PR recorded zero and was closed without merging; only this check failed.
 
 ### Decision map
 
