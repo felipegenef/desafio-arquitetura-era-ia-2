@@ -16,8 +16,8 @@ Em reindex, remover órfãos por anti-join, manter hashes inalterados e trocar o
 
 ## Consequências
 
-A próxima leitura pode custar mais. A operação não é uma transação única entre publicação e serviço de embeddings; uma falha requer nova reindexação.
+A próxima leitura pode custar mais. Publicação ou remoção, índice e caches usam uma única transação PostgreSQL. A conexão fica ocupada durante a geração dos vetores; uma falha aborta as alterações locais, mas não desfaz chamadas externas. O RH pode repetir a operação.
 
 ## Evidência
 
-`revogacao` cobre pergunta antiga e inédita; `alteracao` exige R$ 200,00 em vez de R$ 150,00.
+`revogacao` cobre pergunta antiga e inédita; `alteracao` exige R$ 200,00 em vez de R$ 150,00. No teste manual com provider-fake parado, editar `home-office` retornou 500 e a listagem preservou o título e o horário de atualização anteriores.

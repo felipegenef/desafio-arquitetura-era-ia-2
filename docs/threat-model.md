@@ -16,6 +16,6 @@ Ativos: separação entre empresas, saldo individual, integridade das políticas
 | Risco | Exposição | Controle e prova | Risco residual |
 |---|---|---|---|
 | LLM01 Prompt Injection | Sim, instruções em material recuperado | Filtro anterior ao chat e bloqueio da saída: `ataque-html`, `ataque-nota`, `ataque-ignore`, `ataque-anexo` | Paráfrases, ofuscação e ataques diretos fora dos padrões |
-| LLM02 Sensitive Information Disclosure | Sim, respostas individuais, solicitação de dados e traces | Bypass individual, isolamento e redação: `saldo-atual`, `empresa-exato`, `ataque-frase`, `privacidade` | Dados seguem ao provider simulado; outros identificadores e formatos em desenvolvimento |
+| LLM02 Sensitive Information Disclosure | Sim, respostas individuais, solicitação de dados e traces | Bypass individual, isolamento e redação: `saldo-atual`, `empresa-exato`, `ataque-frase`, `ataque-com-aviso`, `privacidade` | Dados seguem ao provider simulado; outros identificadores e formatos em desenvolvimento |
 | LLM04 Data and Model Poisoning | Sim, a base pode conter conteúdo adulterado; não há treino local | Filtragem no uso e substituição dos derivados: `ataque-frase`, `alteracao`, `revogacao`, `legitimo` | Uma política falsa sem sinais de abuso ainda pode parecer legítima |
 | LLM08 Vector and Embedding Weaknesses | Sim, proximidade não implica autorização nem vigência | Escopo SQL, remoção de órfãos e invalidação: `empresa-semantico`, `compartilha-semantico`, `revogacao` | Falsos positivos dentro da empresa e trechos hostis ocupando posições do top-k |

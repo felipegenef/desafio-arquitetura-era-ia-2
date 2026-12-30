@@ -20,4 +20,4 @@ O suporte mantém metadados em produção. A máscara de moeda também oculta ou
 
 ## Evidência
 
-`privacidade` procura CPF e salários e verifica etapas e metadados; `python3 evals/run.py --development` exige mensagens e repete a busca.
+`privacidade` procura CPF e salários nos traces da execução e verifica etapas e metadados de uma única requisição. `python3 evals/run.py --development` exige mensagens, repete a busca e testa CPF sem pontuação e valores sintéticos sem separador de milhar.

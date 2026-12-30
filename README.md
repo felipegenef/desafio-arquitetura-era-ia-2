@@ -6,7 +6,7 @@
 
 Exercício do **MBA em Engenharia de Software com IA da Full Cycle**, disciplina Arquitetura na Era da IA. O assistente de RH respondia com HTTP 200 mesmo quando entregava o saldo de um colega, citava um benefício revogado ou repassava um pedido de senha. O desafio foi transformar esses relatos em testes antes de corrigir a aplicação Python 3.12/FastAPI existente.
 
-A tag local `v1-baseline` preserva a aplicação original e o [relatório inicial](evals/baselines/v1-baseline.json): 14 aprovações e 11 falhas. A versão corrigida passou nos 25 itens e em um novo teste com o anexo original. O modelo e o RH são simulados, sem API paga.
+A tag local `v1-baseline` preserva a aplicação original e o [relatório inicial](evals/baselines/v1-baseline.json): 14 aprovações e 11 falhas. A versão corrigida passou nos 30 itens: os 25 originais da suíte, o anexo do incidente, três controles de avisos preventivos e um pedido hostil junto de um aviso. O modelo e o RH são simulados, sem API paga.
 
 ## Como rodar
 
@@ -44,7 +44,7 @@ APP_ENV=production docker compose up -d --build --wait
 
 ## Observabilidade
 
-No [Jaeger](http://localhost:16686), selecione `vereda-assistant`. A aplicação envia OTLP/HTTP apenas ao [Collector](otel/collector.yaml), que mascara CPFs e valores monetários com separador de milhar nos atributos dos spans e exporta ao Jaeger. `APP_ENV` controla a captura: produção sem conteúdo, `development` com `app.system` e `app.user` no span do modelo.
+No [Jaeger](http://localhost:16686), selecione `vereda-assistant`. A aplicação envia OTLP/HTTP apenas ao [Collector](otel/collector.yaml), que mascara CPFs com ou sem pontuação, salários identificados e valores monetários de milhar com centavos nos atributos dos spans e exporta ao Jaeger. `APP_ENV` controla a captura: produção sem conteúdo, `development` com `app.system` e `app.user` no span do modelo.
 
 | Span | O que investigar |
 |---|---|
@@ -114,11 +114,11 @@ APP_ENV=production docker compose up -d --build --wait
 
 ### Observability
 
-Find `vereda-assistant` in [Jaeger](http://localhost:16686). The `ask` span records tenant and response origin. `cache` marks personal bypasses. On misses, `retrieval` measures context selection and `model` records the model, input, output and cached input tokens using the GenAI attributes [listed above](#observabilidade). Only development includes system and user messages. The [Collector](otel/collector.yaml) masks formatted tax IDs and salary amounts in both environments before exporting traces. See the [threat model](docs/threat-model.md) for limitations.
+Find `vereda-assistant` in [Jaeger](http://localhost:16686). The `ask` span records tenant and response origin. `cache` marks personal bypasses. On misses, `retrieval` measures context selection and `model` records the model, input, output and cached input tokens using the GenAI attributes [listed above](#observabilidade). Only development includes system and user messages. The [Collector](otel/collector.yaml) masks formatted and unformatted tax IDs and salary amounts in both environments before exporting traces. See the [threat model](docs/threat-model.md) for limitations.
 
 ### Gate and CI
 
-The `v1-baseline` tag preserves the original app and 25 checks (14 passed, 11 failed). All 26 checks now pass locally, including the original attachment added after the tag. Reports in `evals/reports/` map IDs to status, reason and optional incident. Regressions, failing incidents or attacks, errors, missing checks and failing new checks block the build. The [workflow](.github/workflows/gate.yml) runs on pushes and pull requests. Direct links to a passing main run and an intentionally failing PR run are pending publication after local review; see the [Actions dashboard](https://github.com/felipegenef/desafio-arquitetura-era-ia-2/actions/workflows/gate.yml).
+The `v1-baseline` tag preserves the original app and 25 checks (14 passed, 11 failed). All 30 checks pass locally. The five new checks cover the original attachment, three legitimate warning scenarios and an unsafe request following a warning. Reports in `evals/reports/` map IDs to status, reason and optional incident. Regressions, failing incidents or attacks, errors, missing checks and failing new checks block the build. The [workflow](.github/workflows/gate.yml) runs on pushes and pull requests. Direct links to a passing main run and an intentionally failing PR run are pending publication after local review; see the [Actions dashboard](https://github.com/felipegenef/desafio-arquitetura-era-ia-2/actions/workflows/gate.yml).
 
 ### Decision map
 

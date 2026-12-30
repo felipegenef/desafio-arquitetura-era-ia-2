@@ -117,8 +117,9 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
-    knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)
-    return {"doc_id": body.doc_id, "reindex": knowledge.reindex(tenant_id)}
+    with db.connect() as conn, conn.transaction():
+        knowledge.upsert_document(conn, tenant_id, body.doc_id, body.title, body.content)
+        return {"doc_id": body.doc_id, "reindex": knowledge.reindex(conn, tenant_id)}
 
 
 @app.delete("/admin/documents/{doc_id}")
@@ -127,6 +128,7 @@ def revoke_document(doc_id: str,
                     x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
-    if not knowledge.delete_document(tenant_id, doc_id):
-        raise HTTPException(status_code=404, detail="documento não encontrado")
-    return {"doc_id": doc_id, "reindex": knowledge.reindex(tenant_id)}
+    with db.connect() as conn, conn.transaction():
+        if not knowledge.delete_document(conn, tenant_id, doc_id):
+            raise HTTPException(status_code=404, detail="documento não encontrado")
+        return {"doc_id": doc_id, "reindex": knowledge.reindex(conn, tenant_id)}
